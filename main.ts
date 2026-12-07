@@ -64,10 +64,22 @@ mkdirSync(outDir, { recursive: true });
 const outPath = join(outDir, "entry.txt");
 writeFileSync(outPath, RECIPE, "utf8");
 
-// Read back and verify what landed is exactly the recipe.
-const written = readFileSync(outPath, "utf8");
-if (written !== RECIPE) {
-  throw new Error("written entry.txt does not match the recipe");
+// Read back and verify what landed is exactly the recipe: identical
+// content AND identical character count. A mismatch is a hard failure
+// (non-zero exit, details on stderr) — never silently ship a corrupt entry.
+function verifyRoundTrip(path: string, expected: string): void {
+  const written = readFileSync(path, "utf8");
+  const expectedChars = [...expected].length;
+  const writtenChars = [...written].length;
+  if (written !== expected || writtenChars !== expectedChars) {
+    console.error(
+      `entry verification FAILED for ${path}: ` +
+        `expected ${expectedChars} chars, read back ${writtenChars} chars, ` +
+        `content identical: ${written === expected}`,
+    );
+    process.exit(1);
+  }
 }
-console.log(`wrote ${outPath} (${[...RECIPE].length} characters)`);
+verifyRoundTrip(outPath, RECIPE);
+console.log(`wrote ${outPath} (${[...RECIPE].length} characters, round-trip verified)`);
 console.log(RECIPE);
